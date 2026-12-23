@@ -46,10 +46,19 @@ jobs:
         run: |
           docker pull "$NCS_IMAGE"
           docker image inspect --format '{{json .Config.Entrypoint}} | {{json .Config.Cmd}} | {{json .Config.Env}}' "$NCS_IMAGE"
-          docker run --rm --entrypoint /bin/bash "$NCS_IMAGE" -euo pipefail -c '
+          docker run --rm --entrypoint /bin/bash "$NCS_IMAGE" -c '
+            echo "=== /opt/non-interactive-setup.sh ==="
+            cat /opt/non-interactive-setup.sh 2>/dev/null || true
+            echo "=== /opt/toolchain-env.sh ==="
+            cat /opt/toolchain-env.sh 2>/dev/null || true
+            echo "=== /opt/ncs ==="
+            ls -la /opt/ncs 2>/dev/null || true
+            if ! command -v west >/dev/null 2>&1 && [ -f /opt/toolchain-env.sh ]; then
+              source /opt/toolchain-env.sh || true
+            fi
+            set -euo pipefail
             echo "PATH=$PATH"
             which west arm-zephyr-eabi-gcc cmake ninja dtc || true
-            ls -la /workdir /opt /etc/profile.d 2>/dev/null || true
           '
           if docker run --rm --entrypoint /bin/bash "$NCS_IMAGE" -c 'test -d /workdir/ncs/zephyr'; then
             echo "bundled=true" >> "$GITHUB_OUTPUT"
@@ -79,7 +88,11 @@ jobs:
               --entrypoint /bin/bash \
               -v "$NCS_HOST:/ncs" \
               "$NCS_IMAGE" \
-              -euo pipefail -c '
+              -c '
+                if ! command -v west >/dev/null 2>&1 && [ -f /opt/toolchain-env.sh ]; then
+                  source /opt/toolchain-env.sh
+                fi
+                set -euo pipefail
                 git config --global --add safe.directory "*"
                 west init -m https://github.com/nrfconnect/sdk-nrf --mr v3.2.1 /ncs
                 cd /ncs
@@ -105,7 +118,11 @@ jobs:
             "${DOCKER_VOLS[@]}" \
             -e NCS_DIR \
             "$NCS_IMAGE" \
-            -euo pipefail -c '
+            -c '
+              if ! command -v west >/dev/null 2>&1 && [ -f /opt/toolchain-env.sh ]; then
+                source /opt/toolchain-env.sh
+              fi
+              set -euo pipefail
               echo "=== Locating xiao_nrf54l15 board files in $NCS_DIR ==="
               DTS_FILES=$(find "$NCS_DIR/zephyr/boards" "$NCS_DIR/nrf/boards" \
                 -iname "*xiao_nrf54l15*" \( -name "*.dts" -o -name "*.dtsi" \) 2>/dev/null || true)
@@ -130,9 +147,13 @@ jobs:
             "${DOCKER_VOLS[@]}" \
             -e NCS_DIR \
             "$NCS_IMAGE" \
-            -euo pipefail -c '
-              git config --global --add safe.directory "*"
+            -c '
+              if ! command -v west >/dev/null 2>&1 && [ -f /opt/toolchain-env.sh ]; then
+                source /opt/toolchain-env.sh
+              fi
               source "$NCS_DIR/zephyr/zephyr-env.sh"
+              set -euo pipefail
+              git config --global --add safe.directory "*"
               cd "$NCS_DIR"
               west build -b xiao_nrf54l15/nrf54l15/cpuapp /work/firmware/xiao_nrf54l15 -d /work/build-xiao
             '
