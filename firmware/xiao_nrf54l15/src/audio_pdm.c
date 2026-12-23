@@ -38,7 +38,7 @@ static void audio_pdm_thread_fn(void *p1, void *p2, void *p3)
 	while (1) {
 		void *buffer = NULL;
 		uint32_t size = 0;
-		int err = dmic_read(dmic_dev, 0, &buffer, &size, K_MSEC(AUDIO_PDM_READ_TIMEOUT_MS));
+		int err = dmic_read(dmic_dev, 0, &buffer, &size, AUDIO_PDM_READ_TIMEOUT_MS);
 		if (err < 0) {
 			if (err != -EAGAIN && err != -ETIMEDOUT) {
 				LOG_WRN("dmic_read failed (err %d)", err);

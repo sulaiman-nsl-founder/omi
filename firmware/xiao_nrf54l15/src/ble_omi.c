@@ -194,7 +194,7 @@ static void link_update_work_handler(struct k_work *work)
 
 		struct bt_conn_info info;
 		if (bt_conn_get_info(conn, &info) == 0 && info.type == BT_CONN_TYPE_LE) {
-			if (info.le.interval < 6U || info.le.interval > 12U ||
+			if (info.le.interval_us < 7500U || info.le.interval_us > 15000U ||
 			    info.le.latency != 0U || info.le.timeout != 600U) {
 				const struct bt_le_conn_param conn_param = BT_LE_CONN_PARAM_INIT(6, 12, 0, 600);
 				err = bt_conn_le_param_update(conn, &conn_param);
