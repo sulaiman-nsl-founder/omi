@@ -42,6 +42,7 @@ static void audio_pdm_thread_fn(void *p1, void *p2, void *p3)
 		if (err < 0) {
 			if (err != -EAGAIN && err != -ETIMEDOUT) {
 				LOG_WRN("dmic_read failed (err %d)", err);
+				k_msleep(10);
 			}
 			continue;
 		}

@@ -15,16 +15,15 @@ Use the workspace Python virtual environment's `pyocd.exe` (`E:\note-taker-tools
    ```powershell
    E:\note-taker-tools\.venv\Scripts\pyocd.exe list
    ```
-3. **Check available nRF54L device packs and install nRF54L15 support** (one-time setup):
+3. **Confirm built-in `nrf54l` target support** (`pyocd 0.47.0` includes `nrf54l (Nordic Semiconductor NRF54L15)` as a **built-in** target, so no separate CMSIS pack install is required):
    ```powershell
-   E:\note-taker-tools\.venv\Scripts\pyocd.exe pack find nrf54l
-   E:\note-taker-tools\.venv\Scripts\pyocd.exe pack install nrf54l15
+   E:\note-taker-tools\.venv\Scripts\pyocd.exe list --targets | findstr -i nrf54l
    ```
+   *(If you ever want optional CMSIS packs, run `E:\note-taker-tools\.venv\Scripts\pyocd.exe pack update` followed by `E:\note-taker-tools\.venv\Scripts\pyocd.exe pack find nrf54l` to look up exact pack IDs.)*
 4. **Flash the compiled `.hex` image**:
    ```powershell
    E:\note-taker-tools\.venv\Scripts\pyocd.exe flash -t nrf54l path\to\omi-xiao-nrf54l15.hex
    ```
-   *(If `pyocd` expects the full pack part name, check `E:\note-taker-tools\.venv\Scripts\pyocd.exe list --targets | findstr -i nrf54l` and pass `-t nrf54l15_xxaa` or the listed target name.)*
 5. **Reset the board** (if not automatically reset after flashing):
    ```powershell
    E:\note-taker-tools\.venv\Scripts\pyocd.exe reset -t nrf54l
