@@ -44,7 +44,14 @@ jobs:
       - name: Probe NCS SDK inside toolchain container
         id: probe
         run: |
-          if docker run --rm "$NCS_IMAGE" test -d /workdir/ncs/zephyr; then
+          docker pull "$NCS_IMAGE"
+          docker image inspect --format '{{json .Config.Entrypoint}} | {{json .Config.Cmd}} | {{json .Config.Env}}' "$NCS_IMAGE"
+          docker run --rm --entrypoint /bin/bash "$NCS_IMAGE" -euo pipefail -c '
+            echo "PATH=$PATH"
+            which west arm-zephyr-eabi-gcc cmake ninja dtc || true
+            ls -la /workdir /opt /etc/profile.d 2>/dev/null || true
+          '
+          if docker run --rm --entrypoint /bin/bash "$NCS_IMAGE" -c 'test -d /workdir/ncs/zephyr'; then
             echo "bundled=true" >> "$GITHUB_OUTPUT"
             echo "ncs_dir=/workdir/ncs" >> "$GITHUB_OUTPUT"
             echo "Found bundled NCS SDK at /workdir/ncs"
@@ -69,9 +76,10 @@ jobs:
           mkdir -p "$NCS_HOST"
           if [ ! -d "$NCS_HOST/zephyr" ]; then
             docker run --rm \
+              --entrypoint /bin/bash \
               -v "$NCS_HOST:/ncs" \
               "$NCS_IMAGE" \
-              bash -euo pipefail -c '
+              -euo pipefail -c '
                 git config --global --add safe.directory "*"
                 west init -m https://github.com/nrfconnect/sdk-nrf --mr v3.2.1 /ncs
                 cd /ncs
@@ -93,10 +101,11 @@ jobs:
             DOCKER_VOLS+=(-v "${{ runner.temp }}/ncs-v3.2.1:/ncs")
           fi
           docker run --rm \
+            --entrypoint /bin/bash \
             "${DOCKER_VOLS[@]}" \
             -e NCS_DIR \
             "$NCS_IMAGE" \
-            bash -euo pipefail -c '
+            -euo pipefail -c '
               echo "=== Locating xiao_nrf54l15 board files in $NCS_DIR ==="
               DTS_FILES=$(find "$NCS_DIR/zephyr/boards" "$NCS_DIR/nrf/boards" \
                 -iname "*xiao_nrf54l15*" \( -name "*.dts" -o -name "*.dtsi" \) 2>/dev/null || true)
@@ -117,10 +126,11 @@ jobs:
             DOCKER_VOLS+=(-v "${{ runner.temp }}/ncs-v3.2.1:/ncs")
           fi
           docker run --rm \
+            --entrypoint /bin/bash \
             "${DOCKER_VOLS[@]}" \
             -e NCS_DIR \
             "$NCS_IMAGE" \
-            bash -euo pipefail -c '
+            -euo pipefail -c '
               git config --global --add safe.directory "*"
               source "$NCS_DIR/zephyr/zephyr-env.sh"
               cd "$NCS_DIR"
