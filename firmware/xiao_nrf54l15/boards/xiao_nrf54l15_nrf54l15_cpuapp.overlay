@@ -1,0 +1,14 @@
+/ {
+	aliases {
+		dmic0 = &pdm20;
+	};
+};
+
+&pdm_imu_pwr {
+	status = "okay";
+	regulator-boot-on;
+};
+
+&pdm20 {
+	status = "okay";
+};
