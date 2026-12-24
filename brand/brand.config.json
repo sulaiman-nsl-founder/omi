@@ -1,0 +1,25 @@
+{
+  "$comment": "Single source of truth for rebranding this fork. Lock androidPackageId once Firebase is configured so future icon/name updates install right over the existing app.",
+  "appName": "br2",
+  "devAppName": "br2 Dev",
+  "appSlug": "br2",
+  "androidPackageId": "com.example.br2",
+  "androidDevPackageId": "com.example.br2.dev",
+  "iosBundleId": "com.example.br2",
+  "lockPackageId": false,
+  "stripOmiDeepLinks": true,
+  "iconPath": "brand/icon.png",
+  "logoInAppPath": "brand/logo_in_app.png",
+  "colors": {
+    "iconBackgroundHex": "#FFFFFF",
+    "splashBackgroundDarkHex": "#000000",
+    "splashBackgroundLightHex": "#FFFFFF",
+    "splashAccentHex": "#EB8923",
+    "accentDarkHex": "#FFFFFF",
+    "onAccentDarkHex": "#000000",
+    "accentLightHex": "#000000",
+    "onAccentLightHex": "#FFFFFF",
+    "surface0DarkHex": "#000000",
+    "surface0LightHex": "#F2F2F7"
+  }
+}

@@ -1,4 +1,32 @@
-# Omi agent guide
+# Fork Rules — Custom AI Note Taker (`br2` / Seeed Studio XIAO nRF54L15 Sense)
+
+These rules always apply in this forked repository and take precedence over upstream conventions below.
+
+## Hardware & Cloud-Only Build Constraints (STRICT)
+- Developer laptop: Intel i5 11th Gen, 8 GB RAM, Windows (~7 GB free on `C:`, ~40 GB free on `E:`).
+- **NEVER** ask the user to install Flutter SDK, Android Studio, Android NDK, Gradle, Docker, or nRF Connect SDK locally.
+- **ALL** Android ARM64 release APK builds and XIAO nRF54L15 Zephyr firmware builds run exclusively in GitHub Actions (`.github/workflows/`), delivering binaries via rolling GitHub Releases (`latest-apk`) and short-retention Artifacts (`retention-days: 3`).
+- The laptop keeps only lightweight tools (Python + `pyocd` inside `E:\note-taker-tools\.venv\`) to flash the XIAO nRF54L15 Sense over USB via its onboard SAMD11 CMSIS-DAP probe (`pyocd flash -t nrf54l <file.hex>`).
+- The Android phone downloads and installs APKs directly from GitHub Releases.
+
+## Architecture, Rebranding & Security Rules
+- **Upstream & License**: Fork of `BasedHardware/omi` (MIT License). Preserve `LICENSE` and upstream copyright notices.
+- **Package Names**: NEVER rename `name: omi` in `app/pubspec.yaml` (breaks `package:omi/...` imports). NEVER rename Android `namespace "com.friend.ios"` or Kotlin/Pigeon package `com.friend.ios` (only flavor `applicationId` changes).
+- **Single-Source-of-Truth Rebrand**: Edit only `brand/brand.config.json`, `brand/icon.png` (1024×1024, centered inside inner 66% safe zone), and `brand/logo_in_app.png`. Run `scripts/apply_brand.py` + `flutter_launcher_icons` + `scripts/apply_brand.py --sync-icons-only` in CI (see `.agents/skills/rebrand-and-ship/SKILL.md`).
+- **Lock Package ID**: Flip `"lockPackageId": true` in `brand/brand.config.json` once Firebase is configured so future icon/name/color updates install over the existing APK without uninstalling or breaking Firebase Auth.
+- **Minimal UI Diffs**: Keep rebrand diffs isolated to `app/lib/ui/omi_tokens.dart` (respects `color_token_guard_test.dart`), `app/lib/flavors.dart`, `app/android/app/build.gradle`, `install.xml`, splash styles, logos, and stripping `h.omi.me` / `try.omi.me` deep links so upstream merges stay simple.
+- **Backend / Auth**: Custom package ID + Firebase project CANNOT use Omi's hosted APIs (`https://api.omiapi.com/` or `https://api.omi.me/`) — Firebase ID tokens fail with 401 Unauthorized. Use a self-hosted/dev Firebase + backend config (and align `app/lib/env/environment_profile.dart`) or on-device/custom Whisper transcription.
+- **Secrets**: NEVER commit `.env`, `.dev.env`, API keys, custom `google-services.json`, `GoogleService-Info.plist`, or `.jks` keystores. Decode them from Base64 GitHub Repository Secrets in CI only. Do NOT run upstream's `app/scripts/install_release_firebase_config.sh` for a custom package ID (it installs Based Hardware's `based-hardware` configs).
+- **Firmware Target (Phase 5)**: Seeed Studio XIAO nRF54L15 Sense (`xiao_nrf54l15/nrf54l15/cpuapp`, NCS v3.2.0+, onboard PDM mic + SAMD11 CMSIS-DAP probe, no UF2 bootloader). Match Omi's BLE Audio Service UUID `19B10000-E8F2-537E-4F6C-D104768A1214` (Audio char `19B10001-...`, Codec char `19B10002-...`, 3-byte header: 2-byte LE packet_number + 1-byte fragment index) or customize discovery in `app/lib/services/devices/connectors/device_connection.dart`.
+
+## Session Continuity (MANDATORY)
+- Read `STATE.md` at the start of every session.
+- **Update `STATE.md` after every completed task** with last updated date, branch, last verified CI run URL, completed items, 1 active task, next single concrete step, known errors/gotchas, and decisions not to undo.
+- Use `.agents/skills/` for reusable agent skills — do NOT use legacy `.agents/workflows/`.
+
+---
+
+# Upstream Omi agent guide
 
 Read the guide for the area you are changing. `CLAUDE.md` points here.
 
