@@ -1,6 +1,6 @@
 # Project State Handoff
 
-- **Last updated**: 2026-12-23
+- **Last updated**: 2026-12-24
 - **Fork repository**: `https://github.com/sulaiman-nsl-founder/omi` (fork of `BasedHardware/omi`, MIT License)
 - **Local path**: `E:\note-taker-tools\omi` (shallow clone `--depth 1 --single-branch --branch main`, base commit `1544849a`)
 - **Active branch**: `setup/cloud-rebrand-ci`
@@ -32,12 +32,22 @@
   - `.agents/skills/rebrand-and-ship/SKILL.md`
   - `AGENTS.md` (fork rules prepended above preserved upstream routing table)
   - `STATE.md`
+- [x] Completed Phase 0 on `feat/phase0-xiao-nrf54l15-fw` (left untouched on Draft PR #1):
+  - Standalone `firmware/xiao_nrf54l15/` and `.github/workflows/build-firmware.yml`
+  - Green CI run: `https://github.com/sulaiman-nsl-founder/omi/actions/runs/51413064382`
+  - Draft PR #1: `https://github.com/sulaiman-nsl-founder/omi/pull/1`
+  - Verified flash onto XIAO nRF54L15 Sense hardware
+- [x] Confirmed Phase 1 approved defaults (`brand/brand.config.json`, `scripts/apply_brand.py`, `.github/workflows/build-android.yml`):
+  - Android package IDs: `com.example.br2` (`prod`) / `com.example.br2.dev` (`dev`), `lockPackageId: false`
+  - App names & slug: `br2` / `br2 Dev` (`appSlug: br2`)
+  - Brand colors & deep links: `#EB8923` accent, `#000000` onAccent/dark surface0, `#FFFFFF` icon/light splash, `stripOmiDeepLinks: true`
+  - CI mode: `dev` smoke CI (`pull_request` / unsecreted `main` / `workflow_dispatch` default `dev`, debug-signed, placeholder `google-services.json`, `firebase_options_local.dart` fallback)
 
 ## Active Task (1 only)
-- Review Implementation Plan with user and confirm final `androidPackageId`, `appName` casing (`br2` vs `BR2`), and brand colors before committing/pushing `setup/cloud-rebrand-ci`.
+- Phase 1 Draft PR & `Build Branded Android APK` (`dev` smoke CI) verification on `setup/cloud-rebrand-ci`.
 
 ## Next Single Concrete Step
-- User confirms `androidPackageId` (currently placeholder `com.example.br2`, `lockPackageId: false`), `appName` casing (`br2`), and whether to commit and push `setup/cloud-rebrand-ci` (then set up GitHub Secrets for Firebase + keystore + `.env`).
+- Push `setup/cloud-rebrand-ci`, open Phase 1 Draft PR against `main`, monitor `Build Branded Android APK` (`build-android.yml`) to green, and verify the downloaded `br2-dev-arm64-apk` artifact & SHA-256.
 
 ## Known Errors & Gotchas
 - Upstream repo full history is ~3.28 GB (`size_kb: 3283833`); always use shallow clones locally.

@@ -49,6 +49,14 @@ RES_DEV = ROOT / "app" / "android" / "app" / "src" / "dev" / "res"
 ASSETS_IMAGES = ROOT / "app" / "assets" / "images"
 
 MIPMAP_DENSITIES = ("mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi")
+ADAPTIVE_ICON_XML = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '  <background android:drawable="@mipmap/ic_launcher_background"/>\n'
+    '  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+    '  <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
+    '</adaptive-icon>'
+)
 
 
 def read_png_size(path: Path) -> Optional[Tuple[int, int]]:
@@ -377,7 +385,9 @@ def write_text_if_changed(path: Path, content: str, dry_run: bool, changed: List
         path.write_text(content, encoding="utf-8")
 
 
-def sync_adaptive_and_flavor_icons(cfg: Dict, dry_run: bool, changed: List[str]) -> None:
+def sync_adaptive_and_flavor_icons(
+    cfg: Dict, dry_run: bool, changed: List[str], require_pillow: bool = False
+) -> None:
     icon_src = ROOT / cfg["iconPath"]
     bg_rgb = hex_to_rgb(cfg.get("colors", {}).get("iconBackgroundHex", "#FFFFFF"))
 
@@ -393,7 +403,19 @@ def sync_adaptive_and_flavor_icons(cfg: Dict, dry_run: bool, changed: List[str])
                 if not dry_run:
                     shutil.copy2(src_launcher, dst)
 
+    # flutter_launcher_icons overwrites mipmap-anydpi-v26/ic_launcher.xml and drops <monochrome>.
+    adaptive_xml = RES_MAIN / "mipmap-anydpi-v26" / "ic_launcher.xml"
+    if adaptive_xml.parent.exists():
+        if not adaptive_xml.exists():
+            changed.append(str(adaptive_xml.relative_to(ROOT)))
+            if not dry_run:
+                adaptive_xml.write_text(ADAPTIVE_ICON_XML, encoding="utf-8")
+        else:
+            write_text_if_changed(adaptive_xml, ADAPTIVE_ICON_XML, dry_run, changed)
+
     if Image is None:
+        if require_pillow:
+            raise SystemExit("ERROR: Pillow is required (--require-pillow). Install with: pip install pillow")
         print("NOTE: Pillow not installed; skipping adaptive foreground/background/monochrome PNG regeneration.")
         return
 
@@ -420,6 +442,15 @@ def sync_adaptive_and_flavor_icons(cfg: Dict, dry_run: bool, changed: List[str])
             changed.append(str(mono_path.relative_to(ROOT)))
             if not dry_run:
                 make_monochrome_mask(fg_art, size).save(mono_path, format="PNG")
+
+    # Refresh any drawable-*/ic_launcher_foreground.png created by flutter_launcher_icons
+    for fg_drawable in sorted(RES_MAIN.glob("drawable-*/ic_launcher_foreground.png")):
+        sz = read_png_size(fg_drawable)
+        if not sz:
+            continue
+        changed.append(str(fg_drawable.relative_to(ROOT)))
+        if not dry_run:
+            fit_on_canvas(fg_art, sz[0], sz[1], fill_ratio=1.0).save(fg_drawable, format="PNG")
 
 
 def apply_brand_assets(cfg: Dict, dry_run: bool, require_pillow: bool, changed: List[str]) -> None:
@@ -499,7 +530,7 @@ def main() -> int:
         return 0
 
     if args.sync_icons_only:
-        sync_adaptive_and_flavor_icons(cfg, args.dry_run, changed)
+        sync_adaptive_and_flavor_icons(cfg, args.dry_run, changed, require_pillow=args.require_pillow)
         mode = "DRY-RUN" if args.dry_run else "SYNCED"
         print(f"{mode}: {len(changed)} icon asset(s).")
         return 0
