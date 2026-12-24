@@ -350,6 +350,24 @@ def knock_out_uniform_bg(img: "Image.Image") -> "Image.Image":
     return rgba
 
 
+def make_dark_mode_logo(rgba: "Image.Image") -> "Image.Image":
+    """Turn low-saturation dark ink into crisp white while preserving saturated brand hues."""
+    out = rgba.copy()
+    pixels = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = pixels[x, y]
+            if a == 0:
+                continue
+            chroma = max(r, g, b) - min(r, g, b)
+            # Keep orange (#EB8923, chroma=200) and other brand hues untouched;
+            # brighten dark neutral text/dot (e.g., #010101-#777777, chroma<45).
+            if chroma < 45 and max(r, g, b) < 120:
+                v = min(255, (255 - max(r, g, b)) + 120)
+                pixels[x, y] = (v, v, v, a)
+    return out
+
+
 def fit_on_canvas(img: "Image.Image", canvas_w: int, canvas_h: int, fill_ratio: float = 0.88) -> "Image.Image":
     max_w = max(1, int(round(canvas_w * fill_ratio)))
     max_h = max(1, int(round(canvas_h * fill_ratio)))
@@ -475,7 +493,10 @@ def apply_brand_assets(cfg: Dict, dry_run: bool, require_pillow: bool, changed: 
 
     raw_logo = Image.open(logo_src)
     clean_logo = knock_out_uniform_bg(raw_logo)
+    dark_logo = make_dark_mode_logo(clean_logo)
 
+    # In-app logos default to dark_logo (white text + intact brand hues) so dark-mode
+    # surfaces remain legible; tinted usages read alpha only and stay identical.
     targets = [
         (ASSETS_IMAGES / "herologo.png", 260, 260, 0.90),
         (ASSETS_IMAGES / "logo_transparent.png", 500, 500, 0.90),
@@ -484,9 +505,10 @@ def apply_brand_assets(cfg: Dict, dry_run: bool, require_pillow: bool, changed: 
     for dst, w, h, ratio in targets:
         changed.append(str(dst.relative_to(ROOT)))
         if not dry_run:
-            fit_on_canvas(clean_logo, w, h, fill_ratio=ratio).save(dst, format="PNG")
+            fit_on_canvas(dark_logo, w, h, fill_ratio=ratio).save(dst, format="PNG")
 
-    # Update Android 12 & legacy splash drawables matching exact existing dimensions
+    # Update Android 12 & legacy splash drawables matching exact existing dimensions.
+    # Night drawables receive dark_logo; light drawables retain clean_logo.
     seen_splash = set()
     for pattern in ("drawable-*/splash_icon.png", "drawable-night-*/splash_icon.png",
                     "drawable-*/android12splash.png", "drawable-night-*/android12splash.png"):
@@ -498,9 +520,10 @@ def apply_brand_assets(cfg: Dict, dry_run: bool, require_pillow: bool, changed: 
             if not sz:
                 continue
             ratio = 0.62 if "android12splash" in splash_dst.name else 0.82
+            src_img = dark_logo if "drawable-night-" in splash_dst.parent.name else clean_logo
             changed.append(str(splash_dst.relative_to(ROOT)))
             if not dry_run:
-                fit_on_canvas(clean_logo, sz[0], sz[1], fill_ratio=ratio).save(splash_dst, format="PNG")
+                fit_on_canvas(src_img, sz[0], sz[1], fill_ratio=ratio).save(splash_dst, format="PNG")
 
 
 def main() -> int:

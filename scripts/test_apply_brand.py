@@ -144,10 +144,11 @@ class BrandConfigTests(unittest.TestCase):
         self.assertIs(cfg["stripOmiDeepLinks"], True)
 
         colors = cfg["colors"]
-        self.assertEqual(colors["accentDarkHex"], "#EB8923")
-        self.assertEqual(colors["accentLightHex"], "#EB8923")
+        self.assertEqual(colors["splashAccentHex"], "#EB8923")
+        self.assertEqual(colors["accentDarkHex"], "#FFFFFF")
+        self.assertEqual(colors["accentLightHex"], "#000000")
         self.assertEqual(colors["onAccentDarkHex"], "#000000")
-        self.assertEqual(colors["onAccentLightHex"], "#000000")
+        self.assertEqual(colors["onAccentLightHex"], "#FFFFFF")
         self.assertEqual(colors["surface0DarkHex"], "#000000")
         self.assertEqual(colors["splashBackgroundDarkHex"], "#000000")
         self.assertEqual(colors["iconBackgroundHex"], "#FFFFFF")
@@ -201,16 +202,16 @@ class ApplyBrandBehaviorTests(unittest.TestCase):
             light_body = light_match.group(1)
             for expected in (
                 "surface0: Color(0xFF000000)",
-                "accent: Color(0xFFEB8923)",
+                "accent: Color(0xFFFFFFFF)",
                 "onAccent: Color(0xFF000000)",
-                "live: Color(0xFFEB8923)",
+                "live: Color(0xFFFFFFFF)",
             ):
                 self.assertIn(expected, dark_body)
             for expected in (
                 "surface0: Color(0xFFF2F2F7)",
-                "accent: Color(0xFFEB8923)",
-                "onAccent: Color(0xFF000000)",
-                "live: Color(0xFFEB8923)",
+                "accent: Color(0xFF000000)",
+                "onAccent: Color(0xFFFFFFFF)",
+                "live: Color(0xFF000000)",
             ):
                 self.assertIn(expected, light_body)
 
@@ -259,6 +260,23 @@ class ApplyBrandBehaviorTests(unittest.TestCase):
 
             for asset_name in ("app_launcher_icon.png", "herologo.png", "logo_transparent.png", "splash_icon.png"):
                 self.assertTrue((tmp_root / "app/assets/images" / asset_name).is_file())
+
+    def test_dark_mode_logo_brightens_neutral_ink_and_preserves_orange(self) -> None:
+        sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        try:
+            import apply_brand as ab
+        finally:
+            sys.path.pop(0)
+        if ab.Image is None:
+            self.skipTest("Pillow not installed")
+        img = ab.Image.new("RGBA", (3, 1))
+        img.putpixel((0, 0), (4, 4, 4, 255))       # dark neutral ink -> white
+        img.putpixel((1, 0), (0xEB, 0x89, 0x23, 255))  # Cavin orange -> unchanged
+        img.putpixel((2, 0), (255, 255, 255, 0))   # transparent -> unchanged
+        out = ab.make_dark_mode_logo(img)
+        self.assertEqual(out.getpixel((0, 0)), (255, 255, 255, 255))
+        self.assertEqual(out.getpixel((1, 0)), (0xEB, 0x89, 0x23, 255))
+        self.assertEqual(out.getpixel((2, 0)), (255, 255, 255, 0))
 
     def test_lock_package_id_refuses_changing_application_id(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

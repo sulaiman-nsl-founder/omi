@@ -14,10 +14,11 @@
     "iconBackgroundHex": "#FFFFFF",
     "splashBackgroundDarkHex": "#000000",
     "splashBackgroundLightHex": "#FFFFFF",
-    "accentDarkHex": "#EB8923",
+    "splashAccentHex": "#EB8923",
+    "accentDarkHex": "#FFFFFF",
     "onAccentDarkHex": "#000000",
-    "accentLightHex": "#EB8923",
-    "onAccentLightHex": "#000000",
+    "accentLightHex": "#000000",
+    "onAccentLightHex": "#FFFFFF",
     "surface0DarkHex": "#000000",
     "surface0LightHex": "#F2F2F7"
   }

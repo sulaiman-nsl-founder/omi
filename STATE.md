@@ -40,8 +40,11 @@
 - [x] Confirmed Phase 1 approved defaults (`brand/brand.config.json`, `scripts/apply_brand.py`, `.github/workflows/build-android.yml`):
   - Android package IDs: `com.example.br2` (`prod`) / `com.example.br2.dev` (`dev`), `lockPackageId: false`
   - App names & slug: `br2` / `br2 Dev` (`appSlug: br2`)
-  - Brand colors & deep links: `#EB8923` accent, `#000000` onAccent/dark surface0, `#FFFFFF` icon/light splash, `stripOmiDeepLinks: true`
+  - Brand colors & deep links: monochrome UI accents (`#FFFFFF` dark / `#000000` light), `#EB8923` reserved for launcher icon & splash accents (`splashAccentHex`), `#000000` dark bg, `#FFFFFF` icon/light splash, auto white-text dark-mode logo variant (`make_dark_mode_logo()`), `stripOmiDeepLinks: true`
   - CI mode: `dev` smoke CI (`pull_request` / unsecreted `main` / `workflow_dispatch` default `dev`, debug-signed, placeholder `google-services.json`, `firebase_options_local.dart` fallback)
+- [x] Recorded Phase 3 requirement (next after Phase 1 CI green):
+  - Local-only transcription mode (`BR2_OFFLINE_ONLY=true`) on 6–8+ GB RAM Android phone
+  - Languages: **Tamil (`ta`) + English (`en`)** — default to **`whisperSmall` int8** (`358 MiB` in `app/lib/services/on_device/asr_model_catalog.dart`; Parakeet v3 & SenseVoice do NOT support Tamil) with quick in-app selector: **Auto (`ta`+`en`) / Tamil (`ta`) / English (`en`)**
 
 ## Active Task (1 only)
 - Phase 1 Draft PR & `Build Branded Android APK` (`dev` smoke CI) verification on `setup/cloud-rebrand-ci`.
